@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Controle de Dívidas</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <section id="auth-screen" class="auth-screen">
+      <form id="auth-form" class="auth-card">
+        <div class="brand">
+          <span class="brand-mark">$</span>
+          <span>Minhas Contas</span>
+        </div>
+        <h1>Acesse suas finanças</h1>
+        <p>Entre com a mesma conta no notebook e no celular para sincronizar seus dados.</p>
+        <label for="auth-email">E-mail</label>
+        <input id="auth-email" type="email" autocomplete="username" required />
+        <label for="auth-password">Senha</label>
+        <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required />
+        <div class="auth-actions">
+          <button class="primary-button" type="submit">Entrar</button>
+          <button id="sign-up" class="secondary-button" type="button">Criar conta</button>
+        </div>
+        <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <div id="app-shell" class="shell" hidden>
+        <aside class="sidebar">
+          <div class="brand">
+            <span class="brand-mark">$</span>
+            <span>Minhas Contas</span>
+          </div>
+          <nav aria-label="Menu principal">
+            <button class="nav-item active" type="button">
+              <span class="nav-icon">▦</span>
+              Visão geral
+            </button>
+            <button class="nav-item" type="button" onclick="document.querySelector('#name').focus()">
+              <span class="nav-icon">＋</span>
+              Nova dívida
+            </button>
+          </nav>
+        </aside>
+
+        <main class="main">
+          <header class="topbar">
+            <div>
+              <p class="eyebrow">Finanças</p>
+              <h1>Visão geral</h1>
+            </div>
+            <div class="top-actions">
+              <input id="month" type="month" aria-label="Mês" />
+              <button id="sign-out" class="secondary-button" type="button">Sair</button>
+            </div>
+          </header>
+          <p id="sync-status" class="sync-status" role="status" aria-live="polite"></p>
+
+          <section class="summary" aria-label="Resumo">
+            <article class="metric">
+              <div class="metric-icon blue">R$</div>
+              <div>
+                <span>Total do mês</span>
+                <strong id="total">R$ 0,00</strong>
+              </div>
+            </article>
+            <article class="metric">
+              <div class="metric-icon amber">!</div>
+              <div>
+                <span>Pendente</span>
+                <strong id="pending">R$ 0,00</strong>
+              </div>
+            </article>
+            <article class="metric">
+              <div class="metric-icon green">✓</div>
+              <div>
+                <span>Pago</span>
+                <strong id="paid">R$ 0,00</strong>
+              </div>
+            </article>
+          </section>
+
+          <section class="salary-row" aria-label="Salários e saldo">
+            <article class="metric salary-card">
+              <div class="metric-icon blue">R$</div>
+              <div class="salary-field">
+                <label for="company-one">Empresa do emprego 1</label>
+                <input id="company-one" class="company-input" type="text" placeholder="Ex: Empresa A" />
+                <label for="salary-one">Salário mensal</label>
+                <input id="salary-one" type="number" min="0" step="0.01" placeholder="Informe o valor" />
+              </div>
+            </article>
+            <article class="metric salary-card">
+              <div class="metric-icon blue">R$</div>
+              <div class="salary-field">
+                <label for="company-two">Empresa do emprego 2</label>
+                <input id="company-two" class="company-input" type="text" placeholder="Ex: Empresa B" />
+                <label for="salary-two">Salário mensal</label>
+                <input id="salary-two" type="number" min="0" step="0.01" placeholder="Informe o valor" />
+              </div>
+            </article>
+            <article class="metric">
+              <div class="metric-icon green">↗</div>
+              <div>
+                <span>Saldo após as dívidas</span>
+                <strong id="balance">R$ 0,00</strong>
+              </div>
+            </article>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Dívidas</h2>
+                <span id="count">0 contas</span>
+              </div>
+              <button id="show-form" class="primary-button" type="button">＋ Nova dívida</button>
+            </div>
+
+            <form id="debt-form" class="form" hidden>
+              <div class="field">
+                <label for="name">Nome da dívida</label>
+                <input id="name" type="text" placeholder="Ex: Aluguel" required />
+              </div>
+              <div class="field">
+                <label for="value">Valor</label>
+                <input id="value" type="number" min="0.01" step="0.01" placeholder="0,00" required />
+              </div>
+              <div class="field">
+                <label for="due-date">Vencimento</label>
+                <input id="due-date" type="date" required />
+              </div>
+              <label class="recurring-option">
+                <input id="recurring" type="checkbox" />
+                <span>Repetir todo mês</span>
+              </label>
+              <div class="form-actions">
+                <button id="cancel-form" class="secondary-button" type="button">Cancelar</button>
+                <button type="submit" class="primary-button">Adicionar</button>
+              </div>
+            </form>
+
+            <div class="table-wrap">
+              <div class="table-head">
+                <span>Dívida</span>
+                <span>Vencimento</span>
+                <span>Valor</span>
+                <span>Status</span>
+                <span></span>
+              </div>
+              <div id="list" class="list"></div>
+            </div>
+          </section>
+        </main>
+    </div>
+
+    <script>
+      window.APP_CONFIG = {
+        supabaseUrl: "https://fsmoydqysqobcnshwdsz.supabase.co",
+        publishableKey: "sb_publishable_twJOlOysCopcnE39Q4rM6g_3vG8C_M9"
+      };
+    </script>
+    <script src="app.js"></script>
+  </body>
+</html>
