@@ -193,7 +193,7 @@ function render() {
   companyTwoInput.value = employmentNames[1] || "Emprego 2";
   salaryOneInput.value = salaryOne ? salaryOne.toFixed(2) : "";
   salaryTwoInput.value = salaryTwo ? salaryTwo.toFixed(2) : "";
-  balanceElement.textContent = money.format(salaryOne + salaryTwo - pending);
+  balanceElement.textContent = money.format(salaryOne + salaryTwo - paid);
   countElement.textContent = `${monthlyDebts.length} ${monthlyDebts.length === 1 ? "conta" : "contas"}`;
 
   if (monthlyDebts.length === 0) {
