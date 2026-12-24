@@ -10,7 +10,7 @@ https://alexgb-tbt.github.io/controle-de-dividas/
 
 ## Configuração do Supabase
 
-Em **Authentication > URL Configuration**, defina a URL do app como `https://alexgb-tbt.github.io/controle-de-dividas/` e inclua essa URL na lista de redirecionamentos permitidos.
+Em **Authentication > URL Configuration**, defina a URL do app como `https://alexgb-tbt.github.io/controle-de-dividas/` e inclua essa URL na lista de redirecionamentos permitidos. Para criar a conta pela prévia local e migrar dados existentes, permita também `http://127.0.0.1:4173/**`.
 
 `index.html` usa a chave publicável do Supabase, apropriada para apps no navegador. Nunca coloque uma chave `service_role` ou outra chave secreta nos arquivos públicos.
 
