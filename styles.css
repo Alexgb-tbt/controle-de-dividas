@@ -252,6 +252,21 @@ input:focus {
 
 .metric strong { font-size: 21px; }
 
+.balance-card {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.balance-card span {
+  color: #15803d;
+  font-weight: 700;
+}
+
+.balance-card strong {
+  color: #166534;
+  font-size: 24px;
+}
+
 .salary-field { min-width: 0; }
 
 .salary-field label {
