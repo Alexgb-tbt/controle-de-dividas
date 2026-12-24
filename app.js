@@ -147,9 +147,10 @@ function render() {
   const paid = monthlyDebts
     .filter((debt) => debt.paid)
     .reduce((sum, debt) => sum + debt.value, 0);
+  const pending = total - paid;
 
   totalElement.textContent = money.format(total);
-  pendingElement.textContent = money.format(total - paid);
+  pendingElement.textContent = money.format(pending);
   paidElement.textContent = money.format(paid);
   const monthlySalaries = salaries[month];
   const salaryOne = typeof monthlySalaries === "number"
@@ -162,7 +163,7 @@ function render() {
   companyTwoInput.value = employmentNames[1] || "Emprego 2";
   salaryOneInput.value = salaryOne ? salaryOne.toFixed(2) : "";
   salaryTwoInput.value = salaryTwo ? salaryTwo.toFixed(2) : "";
-  balanceElement.textContent = money.format(salaryOne + salaryTwo - total);
+  balanceElement.textContent = money.format(salaryOne + salaryTwo - pending);
   countElement.textContent = `${monthlyDebts.length} ${monthlyDebts.length === 1 ? "conta" : "contas"}`;
 
   if (monthlyDebts.length === 0) {
