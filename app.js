@@ -3,7 +3,9 @@ const monthInput = document.querySelector("#month");
 const nameInput = document.querySelector("#name");
 const valueInput = document.querySelector("#value");
 const dueDateInput = document.querySelector("#due-date");
+const installmentCountInput = document.querySelector("#installment-count");
 const recurringInput = document.querySelector("#recurring");
+const submitDebtButton = document.querySelector("#submit-debt");
 const companyOneInput = document.querySelector("#company-one");
 const companyTwoInput = document.querySelector("#company-two");
 const salaryOneInput = document.querySelector("#salary-one");
@@ -30,6 +32,7 @@ const userKey = "finance-cloud-user";
 const debtKey = "monthly-debts";
 const salaryKey = "monthly-salaries";
 const namesKey = "employment-names";
+let editingDebtId = null;
 
 const today = new Date();
 const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
@@ -127,18 +130,45 @@ function dateForMonth(startDate, month) {
   return `${month}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
 }
 
+function monthOffset(startMonth, month) {
+  const [startYear, startMonthNumber] = startMonth.split("-").map(Number);
+  const [year, monthNumber] = month.split("-").map(Number);
+  return (year - startYear) * 12 + monthNumber - startMonthNumber;
+}
+
+function getInstallmentCount(debt) {
+  return Number.isInteger(debt.installments) && debt.installments > 0
+    ? debt.installments
+    : 1;
+}
+
 function render() {
   const month = monthInput.value;
   const monthlyDebts = debts
     .flatMap((debt) => {
-      if (!debt.recurring) return debt.month === month ? [debt] : [];
-      if (debt.month > month) return [];
+      if (debt.recurring) {
+        if (debt.month > month) return [];
+
+        return [{
+          ...debt,
+          dueDate: dateForMonth(debt.dueDate, month),
+          paid: (debt.paidMonths || []).includes(month),
+          occurrenceMonth: month,
+        }];
+      }
+
+      const installmentCount = getInstallmentCount(debt);
+      const installmentNumber = monthOffset(debt.month, month) + 1;
+      if (installmentNumber < 1 || installmentNumber > installmentCount) return [];
+      if (installmentCount === 1) return debt.month === month ? [debt] : [];
 
       return [{
         ...debt,
         dueDate: dateForMonth(debt.dueDate, month),
         paid: (debt.paidMonths || []).includes(month),
         occurrenceMonth: month,
+        installmentNumber,
+        installmentCount,
       }];
     })
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
@@ -171,23 +201,34 @@ function render() {
     return;
   }
 
-  list.innerHTML = monthlyDebts.map((debt) => `
-    <article class="debt ${debt.paid ? "paid" : ""}">
-      <span class="debt-name">${escapeHtml(debt.name)}</span>
-      <span class="debt-date">${formatDate(debt.dueDate)}</span>
-      <span class="debt-value">${money.format(debt.value)}</span>
-      <button class="status-button" type="button" data-action="toggle" data-id="${debt.id}"
-        data-month="${debt.occurrenceMonth || debt.month}"
-        aria-label="${debt.paid ? "Marcar como pendente" : "Marcar como paga"}">
-        <span class="status ${debt.paid ? "paid-status" : ""}">
-          <span class="status-dot"></span>${debt.paid ? "Pago" : "Pendente"}${debt.recurring ? " · Recorrente" : ""}
-        </span>
-      </button>
-      <button class="delete" type="button" data-action="delete" data-id="${debt.id}"
-        aria-label="${debt.recurring ? "Excluir recorrência" : "Excluir dívida"}"
-        title="${debt.recurring ? "Excluir recorrência" : "Excluir dívida"}">×</button>
-    </article>
-  `).join("");
+  list.innerHTML = monthlyDebts.map((debt) => {
+    const debtLabel = debt.recurring
+      ? "recorrência"
+      : getInstallmentCount(debt) > 1
+        ? "parcelamento"
+        : "dívida";
+
+    return `
+      <article class="debt ${debt.paid ? "paid" : ""}">
+        <span class="debt-name">${escapeHtml(debt.name)}${debt.installmentNumber ? `<small class="installment-label">Parcela ${debt.installmentNumber}/${debt.installmentCount}</small>` : ""}</span>
+        <span class="debt-date">${formatDate(debt.dueDate)}</span>
+        <span class="debt-value">${money.format(debt.value)}</span>
+        <button class="status-button" type="button" data-action="toggle" data-id="${debt.id}"
+          data-month="${debt.occurrenceMonth || debt.month}"
+          aria-label="${debt.paid ? "Marcar como pendente" : "Marcar como paga"}">
+          <span class="status ${debt.paid ? "paid-status" : ""}">
+            <span class="status-dot"></span>${debt.paid ? "Pago" : "Pendente"}${debt.recurring ? " · Recorrente" : ""}
+          </span>
+        </button>
+        <div class="debt-actions">
+          <button class="edit-debt" type="button" data-action="edit" data-id="${debt.id}"
+            aria-label="Editar ${debtLabel}" title="Editar ${debtLabel}">✎</button>
+          <button class="delete" type="button" data-action="delete" data-id="${debt.id}"
+            aria-label="Excluir ${debtLabel}" title="Excluir ${debtLabel}">×</button>
+        </div>
+      </article>
+    `;
+  }).join("");
 }
 
 function formatDate(date) {
@@ -371,26 +412,90 @@ function formatDateForInput(date) {
   return `${date}-${day}`;
 }
 
+function updateInstallmentCountInput() {
+  installmentCountInput.setCustomValidity("");
+  installmentCountInput.disabled = recurringInput.checked;
+  if (recurringInput.checked) installmentCountInput.value = "1";
+}
+
+function resetDebtForm() {
+  editingDebtId = null;
+  form.reset();
+  submitDebtButton.textContent = "Adicionar";
+  updateInstallmentCountInput();
+  dueDateInput.value = formatDateForInput(monthInput.value);
+}
+
+installmentCountInput.addEventListener("input", () => {
+  installmentCountInput.setCustomValidity("");
+});
+recurringInput.addEventListener("change", updateInstallmentCountInput);
+updateInstallmentCountInput();
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const name = nameInput.value.trim();
   const value = Number(valueInput.value);
   const dueDate = dueDateInput.value;
+  const installmentCount = recurringInput.checked ? 1 : Number(installmentCountInput.value);
   if (!name || !value || !dueDate) return;
+  if (!Number.isInteger(installmentCount) || installmentCount < 1) {
+    installmentCountInput.setCustomValidity("Informe uma quantidade inteira de parcelas.");
+    installmentCountInput.reportValidity();
+    return;
+  }
 
-  debts.push({
-    id: crypto.randomUUID(),
+  const month = dueDate.slice(0, 7);
+  const updatedFields = {
     name,
     value,
     dueDate,
-    month: dueDate.slice(0, 7),
-    paid: false,
+    month,
     recurring: recurringInput.checked,
-    paidMonths: [],
-  });
-  monthInput.value = dueDate.slice(0, 7);
-  form.reset();
-  dueDateInput.value = formatDateForInput(monthInput.value);
+    installments: installmentCount,
+  };
+
+  if (editingDebtId) {
+    const existing = debts.find((debt) => debt.id === editingDebtId);
+    if (!existing) {
+      setSyncStatus("A dívida selecionada não foi encontrada.", true);
+      return;
+    }
+
+    const wasSeries = existing.recurring || getInstallmentCount(existing) > 1;
+    const isSeries = updatedFields.recurring || updatedFields.installments > 1;
+    let paidMonths = wasSeries && Array.isArray(existing.paidMonths)
+      ? [...existing.paidMonths]
+      : [];
+
+    if (!wasSeries && isSeries && existing.paid) paidMonths.push(month);
+    if (isSeries && !updatedFields.recurring && updatedFields.installments > 1) {
+      paidMonths = paidMonths.filter((paidMonth) => {
+        const offset = monthOffset(month, paidMonth);
+        return offset >= 0 && offset < updatedFields.installments;
+      });
+    }
+
+    const paid = wasSeries ? paidMonths.includes(month) : existing.paid;
+    debts = debts.map((debt) => debt.id === editingDebtId
+      ? {
+        ...debt,
+        ...updatedFields,
+        paid: isSeries ? false : paid,
+        paidMonths: isSeries ? paidMonths : [],
+      }
+      : debt);
+  } else {
+    debts.push({
+      id: crypto.randomUUID(),
+      ...updatedFields,
+      paid: false,
+      paidMonths: [],
+    });
+  }
+
+  monthInput.value = month;
+  resetDebtForm();
   form.hidden = true;
   render();
   await persistAndSync();
@@ -431,8 +536,22 @@ list.addEventListener("click", async (event) => {
   const debt = debts.find((item) => item.id === button.dataset.id);
   if (!debt) return;
 
+  if (button.dataset.action === "edit") {
+    editingDebtId = debt.id;
+    nameInput.value = debt.name;
+    valueInput.value = Number(debt.value).toFixed(2);
+    dueDateInput.value = debt.dueDate;
+    installmentCountInput.value = String(getInstallmentCount(debt));
+    recurringInput.checked = Boolean(debt.recurring);
+    updateInstallmentCountInput();
+    submitDebtButton.textContent = "Salvar alterações";
+    form.hidden = false;
+    nameInput.focus();
+    return;
+  }
+
   if (button.dataset.action === "toggle") {
-    if (debt.recurring) {
+    if (debt.recurring || getInstallmentCount(debt) > 1) {
       debt.paidMonths ||= [];
       const occurrenceMonth = button.dataset.month;
       if (debt.paidMonths.includes(occurrenceMonth)) {
@@ -452,13 +571,14 @@ list.addEventListener("click", async (event) => {
 });
 
 document.querySelector("#show-form").addEventListener("click", () => {
+  resetDebtForm();
   form.hidden = false;
   nameInput.focus();
 });
 
 document.querySelector("#cancel-form").addEventListener("click", () => {
   form.hidden = true;
-  form.reset();
+  resetDebtForm();
 });
 
 authForm.addEventListener("submit", signIn);

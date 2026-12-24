@@ -1,6 +1,6 @@
 # Controle de Dívidas
 
-Controle simples e responsivo para acompanhar dívidas mensais, recorrências, salários e saldo. A autenticação e os dados ficam no Supabase; o GitHub Pages publica somente os arquivos da interface.
+Controle simples e responsivo para acompanhar dívidas mensais, parcelas, recorrências, salários e saldo. É possível editar dívidas cadastradas; a autenticação e os dados ficam no Supabase, enquanto o GitHub Pages publica somente a interface.
 
 ## Publicação
 

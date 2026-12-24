@@ -125,20 +125,24 @@
                 <input id="name" type="text" placeholder="Ex: Aluguel" required />
               </div>
               <div class="field">
-                <label for="value">Valor</label>
+                <label for="value">Valor por parcela</label>
                 <input id="value" type="number" min="0.01" step="0.01" placeholder="0,00" required />
               </div>
               <div class="field">
                 <label for="due-date">Vencimento</label>
                 <input id="due-date" type="date" required />
               </div>
+              <div class="field">
+                <label for="installment-count">Quantidade de parcelas</label>
+                <input id="installment-count" type="number" min="1" step="1" value="1" required />
+              </div>
               <label class="recurring-option">
                 <input id="recurring" type="checkbox" />
-                <span>Repetir todo mês</span>
+                <span>Repetir todo mês (sem limite)</span>
               </label>
               <div class="form-actions">
                 <button id="cancel-form" class="secondary-button" type="button">Cancelar</button>
-                <button type="submit" class="primary-button">Adicionar</button>
+                <button id="submit-debt" type="submit" class="primary-button">Adicionar</button>
               </div>
             </form>
 
